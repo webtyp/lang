@@ -536,7 +536,9 @@ func (f *srcFile) textLitKeys(cl *ast.CompositeLit, fields map[string]bool, uses
 		if !ok || !fields[id.Name] {
 			continue
 		}
-		if s, ok := stringLit(kv.Value); ok {
+		// textArg, not stringLit: a lang.Text field is often filled with a named constant (Help: descOccupancy);
+		// reading only literals dropped those keys, and sync then deleted their translations.
+		if s, ok := f.textArg(kv.Value); ok {
 			uses.add(s, f.module)
 		}
 	}

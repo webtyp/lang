@@ -81,12 +81,16 @@ func render() {
 	_ = input.Radio(fmt.KeyValue{Key: "pc", Value: "Computer"})
 	_ = bar.Bar{Placeholder: "Search patients", Name: "Ana"}
 	_ = []bar.Bar{{Placeholder: "Find rooms"}}
+	_ = []bar.Bar{{Placeholder: helpFromConst}}
 	_ = tr.Text("Converted")
 	_ = tr.Translate(msgSaved, bar.MsgClosed)
 	_ = 192.168
 }
 
 const msgSaved = "Saved"
+
+// helpFromConst is a lang.Text field filled with a named constant (a screen's Help): rule 7 must read it too.
+const helpFromConst = "Who uses each room"
 
 type presenter struct{}
 
@@ -141,6 +145,7 @@ func TestSync_CreatesProjectFileWithEveryKeySource(t *testing.T) {
 		"name", "required", // rule 2
 		"Computer",                      // rule 4
 		"Search patients", "Find rooms", // rule 7, direct and elided element
+		"Who uses each room", // rule 7, a named constant in a lang.Text field
 		"Converted",       // rule 7, conversion
 		"Search devices",  // rule 8
 		"Saved", "Closed", // named constants (same package and imported)
@@ -821,5 +826,42 @@ func TestSync_ReportsPlaceholderRepeatedAcrossLanguages(t *testing.T) {
 	}
 	if strings.Contains(all, "2 keys have placeholder") {
 		t.Errorf("a value shared by only 2 languages (es/pt cognate) must not be flagged:\n%s", all)
+	}
+}
+
+// A library on its own collects keys only from its own code, but rule 7 needs its dependencies' types: a module
+// filling a dependency's struct (view.Screen{Help: descMap}) with a lang.Text field must keep that key. Before, the
+// library scanned only itself, never learned Help was lang.Text, and sync deleted the translated help text.
+func TestSync_LibraryModeKnowsDependencyTextFields(t *testing.T) {
+	_, lib, _ := fixture(t)
+	mod := filepath.Join(filepath.Dir(lib), "rooms")
+	write(t, filepath.Join(mod, "go.mod"), "module example.com/rooms\nrequire example.com/lib v0.0.0\n")
+	write(t, filepath.Join(mod, "ui", "screens.go"), `package ui
+
+import (
+	_ "webtyp.com/lang" // a real screens file imports webtyp (view.Screen); files without a webtyp import are skipped
+
+	"example.com/lib/bar"
+)
+
+const descMap = "Who uses each room and when"
+
+var screens = []bar.Bar{{Placeholder: descMap}, {Placeholder: "Literal help"}}
+`)
+	tr := langc.New(fakeModules{
+		{Path: "example.com/rooms", Dir: mod, LocalDir: mod, IsMain: true},
+		{Path: "example.com/lib", Dir: lib, LocalDir: lib},
+	}, nil)
+	if err := tr.SyncTranslations(mod); err != nil {
+		t.Fatal(err)
+	}
+	d, raw := readDict(t, filepath.Join(mod, "lang.json"))
+	for _, k := range []string{"Who uses each room and when", "Literal help"} {
+		if _, ok := d.Keys[k]; !ok {
+			t.Errorf("library mode must keep %q, a dependency's lang.Text field:\n%s", k, raw)
+		}
+	}
+	if _, ok := d.Keys["Close"]; ok {
+		t.Errorf("a dependency's own keys are not this library's:\n%s", raw)
 	}
 }

@@ -233,7 +233,25 @@ func modulePath(dir string) string {
 	return filepath.Base(dir)
 }
 
-func scan(mods []modfind.Module, ctx build.Context, isProject bool) keyUses {
+// scanFor is scan for rootDir. A library on its own collects keys only from itself, but the TYPES of its
+// dependencies decide rule 7: a library filling view.Screen{Help: …} needs to know that Help is a lang.Text field,
+// and view.Screen lives in webtyp/view. Without them every Help/Label of a dependency's type was dropped by sync.
+func (t *Translations) scanFor(rootDir string, mods []modfind.Module, ctx build.Context, isProject bool) keyUses {
+	var typeMods []modfind.Module
+	if !isProject {
+		if all, err := t.modules.Discover(rootDir); err == nil {
+			for _, m := range all {
+				if !m.IsMain && m.SourceDir() != "" {
+					typeMods = append(typeMods, m)
+				}
+			}
+		}
+	}
+	return scan(mods, typeMods, ctx, isProject)
+}
+
+// scan collects the keys of mods; typeMods only add the struct types with lang.Text fields (rule 7).
+func scan(mods, typeMods []modfind.Module, ctx build.Context, isProject bool) keyUses {
 	var files []*srcFile
 	var rule2Scope map[string]bool
 
@@ -252,7 +270,11 @@ func scan(mods []modfind.Module, ctx build.Context, isProject bool) keyUses {
 	if isProject {
 		files = reachable(files)
 	}
-	return collectKeys(files, collectTextFields(files), rule2Scope)
+	typeFiles := files
+	for _, m := range typeMods {
+		typeFiles = append(typeFiles, parseModule(m, ctx)...)
+	}
+	return collectKeys(files, collectTextFields(typeFiles), rule2Scope)
 }
 
 // libValue returns the first non-empty library value of key for code.
@@ -298,7 +320,7 @@ func (t *Translations) SyncToolTranslations(rootDir string) error {
 		return err
 	}
 
-	uses := scan(mods, build.Default, false)
+	uses := t.scanFor(rootDir, mods, build.Default, false)
 
 	st.dict.Languages = withSupportedLanguages(st.dict.Languages)
 
@@ -362,7 +384,7 @@ func (t *Translations) SyncTranslations(rootDir string) error {
 		// wants fewer than all nine.
 		st.dict.Languages = withSupportedLanguages(st.dict.Languages)
 	}
-	uses := scan(mods, clientBuild, st.isProject)
+	uses := t.scanFor(rootDir, mods, clientBuild, st.isProject)
 	if st.isProject {
 		return t.syncProject(rootDir, st, mods, uses)
 	}
@@ -471,7 +493,7 @@ func (t *Translations) Diagnose(rootDir string) error {
 		t.lastErr = ""
 		t.log(msgtype.Success, tr(lang.Text("dictionary valid again")))
 	}
-	uses := scan(mods, clientBuild, st.isProject)
+	uses := t.scanFor(rootDir, mods, clientBuild, st.isProject)
 	t.report(st, uses)
 	t.reportReuse(st)
 	t.reportEmbeddedData(st)
@@ -740,7 +762,7 @@ func (t *Translations) MissingTranslations(rootDir string) ([]Missing, error) {
 	if err != nil {
 		return nil, err
 	}
-	return st.missing(scan(mods, clientBuild, st.isProject)), nil
+	return st.missing(t.scanFor(rootDir, mods, clientBuild, st.isProject)), nil
 }
 
 // BundleTranslations returns the merged dictionary JSON bytes (libraries + project;
