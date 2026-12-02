@@ -6,9 +6,9 @@ import (
 	"os"
 )
 
-// getSystemLang detects system language from environment variables
-func getSystemLang() lang {
-	return langParser(
+// systemLangs reads the system's languages from the environment, in order.
+func systemLangs() []lang {
+	return parseLangs(
 		os.Getenv("LANG"),
 		os.Getenv("LANGUAGE"),
 		os.Getenv("LC_ALL"),

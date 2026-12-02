@@ -11,6 +11,9 @@ var pageSet bool
 var pageDef lang = EN
 var pageLangs []lang
 
+// defaultDeclared: a loaded dictionary declared "default" (see appLang).
+var defaultDeclared bool
+
 func loadFromPage() {}
 
 // langFile defines the shape of a lang.json file.
@@ -79,6 +82,7 @@ func Load(dicts ...[]byte) error {
 		if f.Default != "" && !pageSet {
 			if l, ok := mapLangCode(f.Default); ok {
 				pageDef = l
+				defaultDeclared = true
 			}
 		}
 	}

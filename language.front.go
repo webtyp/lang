@@ -8,12 +8,12 @@ var explicitlySet bool
 func setDefaultLang(l lang) {
 	defLang = l
 	explicitlySet = true
+	markPage(l)
 }
 
 func getCurrentLang() lang {
 	if !explicitlySet {
-		defLang = resolveDefaultLang()
-		explicitlySet = true
+		setDefaultLang(appLang())
 	}
 	return defLang
 }

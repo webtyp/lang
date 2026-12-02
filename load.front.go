@@ -11,6 +11,8 @@ var (
 	pageLangs []lang
 	pageDef   lang = EN
 	pageSet   bool
+	// defaultDeclared: the page dictionary declared "default" (see appLang).
+	defaultDeclared bool
 )
 
 func loadFromPage() {
@@ -31,6 +33,7 @@ func loadFromPage() {
 	if !def.IsUndefined() && !def.IsNull() {
 		pageDef = langParser(def.String())
 		pageSet = true
+		defaultDeclared = true
 	}
 
 	// Extract languages array

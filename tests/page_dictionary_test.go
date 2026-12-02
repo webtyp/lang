@@ -90,13 +90,45 @@ func TestPageDictionaryLoading(t *testing.T) {
 		}
 	})
 
-	t.Run("browser language not translated falls back to the page default", func(t *testing.T) {
-		nav := js.Global().Get("navigator").Get("language").String()
-		if nav == "es" || nav == "fr" || len(nav) > 1 && (nav[:2] == "es" || nav[:2] == "fr") {
-			t.Skip("browser language is in the page's languages:", nav)
-		}
+	// The app's default decides while nobody chose: the browser's language
+	// does not (P5 of LANGUAGE_SWITCHER).
+	t.Run("the page opens in the app default, whatever the browser says", func(t *testing.T) {
 		if got := lang.OutLang(); got != "ES" {
-			t.Errorf("OutLang() = %q, want the page default ES (browser language %q is not translated)", got, nav)
+			t.Errorf("OutLang() = %q, want the app default ES", got)
+		}
+		if got := js.Global().Get("document").Get("documentElement").Get("lang").String(); got != "es" {
+			t.Errorf("<html lang> = %q, want es: the browser must know the page language", got)
 		}
 	})
+}
+
+// The page offers its default first, its other languages, then English; the
+// app shell switches to a person's choice only among those.
+func TestOfferedAndChooseLanguage(t *testing.T) {
+	got, want := lang.Offered(), []string{"es", "fr", "en"}
+	if len(got) != len(want) {
+		t.Fatalf("Offered() = %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("Offered()[%d] = %q, want %q", i, got[i], want[i])
+		}
+	}
+	defer lang.OutLang("es") // leave the default for the other tests
+
+	if err := lang.ChooseLanguage("fr"); err != nil {
+		t.Fatal(err)
+	}
+	if got := lang.Current(); got != "FR" {
+		t.Fatalf("ChooseLanguage(fr): Current() = %s, want FR", got)
+	}
+	if got := js.Global().Get("document").Get("documentElement").Get("lang").String(); got != "fr" {
+		t.Fatalf("<html lang> = %q, want fr", got)
+	}
+	if err := lang.ChooseLanguage("de"); err == nil {
+		t.Fatal("ChooseLanguage must refuse a language the page does not offer")
+	}
+	if got := lang.Current(); got != "FR" {
+		t.Fatalf("a refused language changes nothing: Current() = %s, want FR", got)
+	}
 }

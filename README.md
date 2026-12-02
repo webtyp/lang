@@ -55,6 +55,15 @@ webtyp provides translations for two distinct layers:
 - `OutLang()`: Auto-detects system/browser language and sets it as the global default.
 - `Current() string`: Returns the current language code without changing it.
 - `Load(dicts ...[]byte) error`: Installs translation dictionaries for backend tools.
+- `Supported() []string`: every language lang knows (`langc` and the TUI use it).
+- `Offered() []string`: the languages **this page** offers — the dictionary's default first, the other languages it translates, then English (every key already is). Only `["en"]` without a dictionary.
+- `NativeName(code) string`: a language's name in that language (`"es"` → `"Español"`).
+
+### Language a person chose
+
+Without a choice, the page opens in the `default` the app declares (a library demo: the first language of its `lang.json`); only without a declared default does the system's or browser's language decide. In the browser the language in effect is written to `<html lang>`.
+
+- `ChooseLanguage(code) error`: switches to `code` (one of `Offered()`) from now on; refuses any other. It keeps nothing: the person's choice is `preferences.Language` ([webtyp/preferences](https://github.com/webtyp/preferences)), which `components/languagepicker` writes and `appkit` applies before drawing the page.
 
 ### Translation
 
