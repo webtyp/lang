@@ -738,12 +738,12 @@ var _ = []string{lang.Translate("tenant id").String(), lang.Translate("user id")
 	}
 }
 
-// TestScan_ClientBuildIsTheBrowserBinary: the browser binary is built with
-// -tags browser. A server-only file (!browser) is not browser text; a
-// browser.go is.
+// TestScan_ClientBuildIsTheBrowserBinary: the browser binary is js/wasm with no
+// build tag (BUILD_DESTINATIONS D24). A file left out of js/wasm is not browser
+// text; an untagged file is.
 func TestScan_ClientBuildIsTheBrowserBinary(t *testing.T) {
 	app, _, mods := fixture(t)
-	write(t, filepath.Join(app, "ui", "server.go"), `//go:build !browser
+	write(t, filepath.Join(app, "ui", "server.go"), `//go:build !wasm
 
 package ui
 
@@ -751,9 +751,7 @@ import "webtyp.com/lang"
 
 var _ = lang.Translate("Server boot failed")
 `)
-	write(t, filepath.Join(app, "ui", "browser.go"), `//go:build browser
-
-package ui
+	write(t, filepath.Join(app, "ui", "browser.go"), `package ui
 
 import "webtyp.com/lang"
 
@@ -768,7 +766,7 @@ var _ = lang.Translate("Screen title")
 		got[m.Key] = true
 	}
 	if got["Server boot failed"] {
-		t.Errorf("a !browser file is not browser text: %v", missing)
+		t.Errorf("a file left out of js/wasm is not browser text: %v", missing)
 	}
 	if !got["Screen title"] {
 		t.Errorf("a browser.go is browser text: %v", missing)

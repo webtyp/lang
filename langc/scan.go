@@ -24,14 +24,11 @@ const (
 	pathInput = "webtyp.com/input"
 )
 
-// clientBuild is the build context of the browser binary: js/wasm with the
-// browser tag, as app builds it (client_builder_init.go). Without the tag a
-// server-only file (//go:build !browser) was read as browser code and every
-// browser.go was skipped.
+// clientBuild is the build context of the browser binary: js/wasm with no
+// build tag (BUILD_DESTINATIONS D24); the imports of web/browser decide what it holds.
 var clientBuild = func() build.Context {
 	c := build.Default
 	c.GOOS, c.GOARCH = "js", "wasm"
-	c.BuildTags = []string{"browser"}
 	c.CgoEnabled = false
 	return c
 }()
