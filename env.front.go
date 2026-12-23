@@ -3,7 +3,7 @@
 package lang
 
 import (
-	"syscall/js"
+	"webtyp.com/js"
 )
 
 // systemLangs reads the browser's languages in the person's order of

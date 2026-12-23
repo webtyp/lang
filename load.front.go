@@ -3,7 +3,7 @@
 package lang
 
 import (
-	"syscall/js"
+	"webtyp.com/js"
 )
 
 var (

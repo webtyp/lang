@@ -567,6 +567,33 @@ func (t *Translations) report(st state, uses keyUses) {
 	if len(langs) > 0 {
 		t.note(msgtype.Warning, most, lang.Text("untranslated in"), strings.Join(langs, ", "), lang.Text(`(empty "" values in the dictionary)`))
 	}
+	// Each key by name, with the dictionary that must hold its translation: the
+	// count alone leaves the reader hunting for a key a dependency owns.
+	seen := map[string]bool{}
+	for _, m := range st.missing(uses) {
+		if seen[m.Key] {
+			continue
+		}
+		seen[m.Key] = true
+		if owner := st.libOwning(m.Key); owner != "" {
+			t.note(msgtype.Warning, fmt.Sprintf("%q", m.Key), lang.Text("translate it in"), owner)
+			continue
+		}
+		t.note(msgtype.Warning, fmt.Sprintf("%q", m.Key), lang.Text("translate it in"), st.path)
+	}
+}
+
+// libOwning names the dependency whose dictionary holds key in at least one
+// language; "" when none does.
+func (st state) libOwning(key string) string {
+	for _, l := range st.libs {
+		for _, code := range st.dict.Languages {
+			if valueFor(l.dict, key, code) != "" {
+				return l.module
+			}
+		}
+	}
+	return ""
 }
 
 // reportReuse flags dictionary keys that duplicate each other's words instead

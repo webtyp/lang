@@ -25,6 +25,7 @@
     "project": ["proyecto", "项目", "परियोजना", "المشروع", "projeto", "projet", "Projekt", "проект"],
     "share": ["comparten", "共享", "साझा करते हैं", "تشترك في", "compartilham", "partagent", "teilen", "имеют общее"],
     "texts in": ["textos en", "文本位于", "में पाठ", "نصوص في", "textos em", "textes dans", "Texte in", "текстов в"],
+    "translate it in": ["tradúcelo en", "请在此处翻译", "इसका अनुवाद यहाँ करें", "ترجمه في", "traduza-o em", "traduisez-le dans", "übersetzen Sie es in", "переведите его в"],
     "unchanged in every language": ["sin cambios en todos los idiomas", "在所有语言中均未更改", "सभी भाषाओं में अपरिवर्तित", "دون تغيير في كل لغة", "inalterado em todos os idiomas", "inchangé dans toutes les langues", "in jeder Sprache unverändert", "без изменений во всех языках"],
     "unexpected ']'": ["']' inesperado", "意外的 ']'", "अप्रत्याशित ']'", "']' غير متوقع", "']' inesperado", "']' inattendu", "unerwartetes ']'", "неожиданная ']'"],
     "unexpected '}'": ["'}' inesperado", "意外的 '}'", "अप्रत्याशित '}'", "'}' غير متوقع", "'}' inesperado", "'}' inattendu", "unerwartetes '}'", "неожиданная '}'"],

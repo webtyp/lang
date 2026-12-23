@@ -382,3 +382,36 @@ func TestDictionary_TranslatesDiagnostics(t *testing.T) {
 		t.Fatalf("langc's own dictionary must have zero diagnostics, got %v", selfLogs)
 	}
 }
+
+// The untranslated warning names each key and the dictionary that must hold it — a dependency's when the key is
+// translated there in some languages only — so whoever reads it can fill the gap without a tool of their own.
+func TestSync_UntranslatedWarningNamesTheKeyAndItsDictionary(t *testing.T) {
+	root := t.TempDir()
+	lib := filepath.Join(root, "lib")
+	dep := filepath.Join(root, "dep")
+	write(t, filepath.Join(lib, "go.mod"), "module example.com/lib\nrequire webtyp.com/lang v0.0.0\n")
+	write(t, filepath.Join(lib, "lang.json"), `{"languages":["es","pt"],"keys":{"Name":["Nombre",""]}}`)
+	write(t, filepath.Join(lib, "main.go"), `package main
+import tr "webtyp.com/lang"
+func main() { _ = tr.Text("Name"); _ = tr.Text("entity") }
+`)
+	write(t, filepath.Join(dep, "go.mod"), "module example.com/dep\nrequire webtyp.com/lang v0.0.0\n")
+	write(t, filepath.Join(dep, "lang.json"), `{"languages":["es","pt"],"keys":{"entity":["entidad",""]}}`)
+	mods := fakeModules{
+		{Path: "example.com/lib", Dir: lib, LocalDir: lib, IsMain: true},
+		{Path: "example.com/dep", Dir: dep, LocalDir: dep, IsMain: false},
+	}
+	var logged []string
+	c := langc.New(mods, nil)
+	c.SetLog(func(a ...any) { logged = append(logged, fmt.Sprint(a...)) })
+	if err := c.SyncTranslations(lib); err != nil {
+		t.Fatal(err)
+	}
+	all := strings.Join(logged, "\n")
+	if !strings.Contains(all, `"Name"`) {
+		t.Errorf("the warning must name the key Name, got %v", logged)
+	}
+	if !strings.Contains(all, `"entity"`) || !strings.Contains(all, "example.com/dep") {
+		t.Errorf("the warning must name the key entity and the dependency that holds it, got %v", logged)
+	}
+}

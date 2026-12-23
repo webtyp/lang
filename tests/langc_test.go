@@ -89,6 +89,13 @@ func render() {
 
 const msgSaved = "Saved"
 
+// descTyped is a constant typed lang.Text passed to a function (a screen's description): rule 9 reads its declaration.
+const descTyped tr.Text = "Rooms and who uses them"
+
+func describe(tr.Text) {}
+
+func init() { describe(descTyped) }
+
 // helpFromConst is a lang.Text field filled with a named constant (a screen's Help): rule 7 must read it too.
 const helpFromConst = "Who uses each room"
 
@@ -145,10 +152,11 @@ func TestSync_CreatesProjectFileWithEveryKeySource(t *testing.T) {
 		"name", "required", // rule 2
 		"Computer",                      // rule 4
 		"Search patients", "Find rooms", // rule 7, direct and elided element
-		"Who uses each room", // rule 7, a named constant in a lang.Text field
-		"Converted",       // rule 7, conversion
-		"Search devices",  // rule 8
-		"Saved", "Closed", // named constants (same package and imported)
+		"Who uses each room",      // rule 7, a named constant in a lang.Text field
+		"Converted",               // rule 7, conversion
+		"Search devices",          // rule 8
+		"Rooms and who uses them", // rule 9, a constant typed lang.Text
+		"Saved", "Closed",         // named constants (same package and imported)
 	}
 	// An app's file is configuration only: the keys are what is reported
 	// untranslated, never written into it.

@@ -359,6 +359,7 @@ func collectKeys(files []*srcFile, tf textFields, rule2Scope map[string]bool) ke
 			switch x := n.(type) {
 			case *ast.ValueSpec:
 				f.modelErrorSpecKeys(x, uses, rule2Scope)
+				f.textSpecKeys(x, uses)
 			case *ast.CallExpr:
 				f.callKeys(x, uses, rule2Scope)
 			case *ast.CompositeLit:
@@ -377,6 +378,20 @@ func collectKeys(files []*srcFile, tf textFields, rule2Scope map[string]bool) ke
 
 func (f *srcFile) isModelError(e ast.Expr) bool {
 	return f.is(e, pathModel, "Invalid") || f.is(e, pathModel, "NotFound") || f.is(e, pathModel, "Conflict")
+}
+
+// textSpecKeys is rule 9: a constant or variable declared with type lang.Text (`const descPosts lang.Text = "…"`) exists to
+// be shown, wherever it goes next — a struct field (rule 7) or a function argument such as view.WithDescription, which
+// no other rule sees.
+func (f *srcFile) textSpecKeys(vs *ast.ValueSpec, uses keyUses) {
+	if vs.Type == nil || !f.is(vs.Type, pathLang, "Text") {
+		return
+	}
+	for _, v := range vs.Values {
+		if s, ok := f.textArg(v); ok {
+			uses.add(s, f.module)
+		}
+	}
 }
 
 func (f *srcFile) modelErrorSpecKeys(vs *ast.ValueSpec, uses keyUses, rule2Scope map[string]bool) {

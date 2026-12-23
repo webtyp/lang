@@ -2,7 +2,7 @@
 
 package lang
 
-import "syscall/js"
+import "webtyp.com/js"
 
 // markPage tells the browser the language the page is in (<html lang>), so
 // screen readers, spell checking and the browser's own translation offer
