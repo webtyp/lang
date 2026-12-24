@@ -323,6 +323,10 @@ func (t *Translations) SyncToolTranslations(rootDir string) error {
 	uses := t.scanFor(rootDir, mods, build.Default, false)
 
 	st.dict.Languages = withSupportedLanguages(st.dict.Languages)
+	strays, err := absorbStrays(rootDir, &st.dict, st.path)
+	if err != nil {
+		return err
+	}
 
 	n := len(st.dict.Languages)
 	keys := map[string][]string{}
@@ -353,8 +357,12 @@ func (t *Translations) SyncToolTranslations(rootDir string) error {
 			return err
 		}
 	}
+	if err := removeStrays(strays); err != nil {
+		return err
+	}
 	t.mu.Lock()
 	defer t.mu.Unlock()
+	t.noteStrays(st, strays)
 	t.report(st, uses)
 	t.reportReuse(st)
 	t.reportEmbeddedData(st)
@@ -383,6 +391,12 @@ func (t *Translations) SyncTranslations(rootDir string) error {
 		// (langc.go BundleTranslations), so this never bloats a consumer that
 		// wants fewer than all nine.
 		st.dict.Languages = withSupportedLanguages(st.dict.Languages)
+	}
+	var strays []string
+	if !st.isProject {
+		if strays, err = absorbStrays(rootDir, &st.dict, st.path); err != nil {
+			return err
+		}
 	}
 	uses := t.scanFor(rootDir, mods, clientBuild, st.isProject)
 	if st.isProject {
@@ -418,8 +432,12 @@ func (t *Translations) SyncTranslations(rootDir string) error {
 			return err
 		}
 	}
+	if err := removeStrays(strays); err != nil {
+		return err
+	}
 	t.mu.Lock()
 	defer t.mu.Unlock()
+	t.noteStrays(st, strays)
 	t.report(st, uses)
 	t.reportReuse(st)
 	t.reportEmbeddedData(st)
