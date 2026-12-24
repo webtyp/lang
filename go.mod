@@ -6,7 +6,7 @@ require (
 	webtyp.com/filepath v0.1.3
 	webtyp.com/fmt v1.0.2
 	webtyp.com/js v0.1.15
-	webtyp.com/modfind v0.0.11
+	webtyp.com/modfind v0.0.12
 	webtyp.com/msgtype v0.1.0
 )
 
