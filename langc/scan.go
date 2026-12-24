@@ -377,7 +377,8 @@ func collectKeys(files []*srcFile, tf textFields, rule2Scope map[string]bool) ke
 }
 
 func (f *srcFile) isModelError(e ast.Expr) bool {
-	return f.is(e, pathModel, "Invalid") || f.is(e, pathModel, "NotFound") || f.is(e, pathModel, "Conflict")
+	return f.is(e, pathModel, "Invalid") || f.is(e, pathModel, "NotFound") || f.is(e, pathModel, "Conflict") ||
+		f.is(e, pathModel, "Forbidden") || f.is(e, pathModel, "Unreachable")
 }
 
 // textSpecKeys is rule 9: a constant or variable declared with type lang.Text (`const descPosts lang.Text = "…"`) exists to
@@ -409,7 +410,7 @@ func (f *srcFile) modelErrorSpecKeys(vs *ast.ValueSpec, uses keyUses, rule2Scope
 }
 
 func (f *srcFile) callKeys(call *ast.CallExpr, uses keyUses, rule2Scope map[string]bool) {
-	// Rule 1: lang.Translate("...", ...). Rule 2: fmt.Err("...", ...) and model.{Invalid,NotFound,Conflict}.
+	// Rule 1: lang.Translate("...", ...). Rule 2: fmt.Err("...", ...) and model.{Invalid,NotFound,Conflict,Forbidden,Unreachable}.
 	// Rule 7 (conversions): lang.Text("...").
 
 	if f.is(call.Fun, pathLang, "Translate") || f.is(call.Fun, pathLang, "Text") {

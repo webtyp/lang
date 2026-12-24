@@ -317,6 +317,8 @@ const (
 	ErrNoRecords model.Invalid  = "crud: no records to save"
 	ErrNoIDs     model.Invalid  = "crud: no ids given"
 	ErrMissing   model.NotFound = "item not found"
+	ErrNoAccess  model.Forbidden = "no access to the item"
+	ErrDown      model.Unreachable = "the item service did not answer"
 )
 var ErrDup = model.Conflict("duplicate item")
 func init() { _ = fmt.Err("internal failure") }
@@ -337,7 +339,7 @@ func init() { _ = fmt.Err("internal failure") }
 		t.Errorf("library keys must be collected from its own code:\n%s", raw)
 	}
 
-	for _, wantKey := range []string{"internal failure", "crud: no records to save", "crud: no ids given", "item not found", "duplicate item"} {
+	for _, wantKey := range []string{"internal failure", "crud: no records to save", "crud: no ids given", "item not found", "duplicate item", "no access to the item", "the item service did not answer"} {
 		if _, ok := d.Keys[wantKey]; !ok {
 			t.Errorf("library mode must pick up %q in its own module:\n%s", wantKey, raw)
 		}
